@@ -1,0 +1,29 @@
+[data-sl-hidden],
+html[data-sl] :is(ytd-reel-shelf-renderer,ytd-rich-shelf-renderer[is-shorts],ytm-shorts-lockup-view-model,ytd-guide-entry-renderer:has(a[href^="/shorts"]),ytd-mini-guide-entry-renderer:has(a[href^="/shorts"]),.ytp-ce-element,.ytp-endscreen-content,ytd-feed-filter-chip-bar-renderer,yt-related-chip-cloud-renderer,ytd-radio-renderer,ytd-promoted-sparkles-web-renderer),
+html[data-sl-comments] ytd-comments,
+html[data-sl-focus] :is(ytd-notification-topbar-button-renderer,ytd-search-refinement-card-renderer){display:none!important}
+html[data-sl] ytd-rich-grid-row,html[data-sl] ytd-rich-grid-row>#contents{display:contents!important}
+html[data-sl] :is(ytd-video-renderer,ytd-rich-item-renderer,ytd-compact-video-renderer,ytd-grid-video-renderer,yt-lockup-view-model):not([data-sl-checked]):not([data-sl-checked] *){display:none!important}
+html[data-sl-paused] :is(ytd-rich-grid-renderer,ytd-search) ytd-continuation-item-renderer,
+html[data-sl] :is(ytd-rich-section-renderer,ytd-search ytd-channel-renderer,ytd-search ytd-shelf-renderer,ytd-search ytd-horizontal-card-list-renderer,ytd-search ytd-promoted-video-renderer,ytd-search ytd-showing-results-for-renderer,ytd-search ytd-search-pyv-renderer,ytd-search ytd-universal-watch-card-renderer,ytd-search ytd-search-refinement-card-renderer,ytd-search ytd-movie-renderer,ytd-search ytd-reel-shelf-renderer,ytd-search grid-shelf-view-model,ytd-search ytd-exploratory-results-renderer,ytd-search ytd-search-header-renderer,ytd-search ytd-compact-promoted-video-renderer,ytd-search ytd-section-list-header-renderer,ytd-search ytd-background-promo-renderer,ytd-search ytd-video-masthead-ad-v3-renderer,ytd-rich-grid-renderer ytd-rich-grid-media[is-shorts]){display:none!important}
+html[data-sl] ytd-search ytd-item-section-renderer:not(:has([data-sl-checked]:not([data-sl-hidden]))) {display:none!important}
+#studylens-feed{display:block;position:relative;box-sizing:border-box;flex:0 0 100%;width:100%;min-width:0;grid-column:1/-1;overflow-anchor:none}
+html[data-sl-home] ytd-rich-grid-renderer>#header,html[data-sl-home] ytd-browse ytd-feed-filter-chip-bar-renderer{display:none!important}
+html[data-sl-home] #studylens-feed{padding-top:var(--ytd-rich-grid-chips-bar-height,56px)}
+html[data-sl] :is(ytd-shorts,ytd-reel-video-renderer,ytd-shorts-lockup-view-model,ytm-shorts-lockup-view-model-v2,yt-shorts-lockup-view-model,ytd-mini-guide-entry-renderer[aria-label="Shorts"],a[href^="/shorts"],a[href*="youtube.com/shorts/"],ytd-notification-topbar-button-renderer,ytd-playlist-panel-renderer,ytd-watch-next-secondary-results-renderer ytd-radio-renderer,ytd-merch-shelf-renderer,ytd-live-chat-frame,ytd-post-renderer,ytd-backstage-post-renderer,yt-chip-cloud-renderer,ytd-search ytd-reel-item-renderer,ytd-search ytd-channel-renderer){display:none!important}
+html[data-sl] :is(ytd-guide-entry-renderer,ytd-mini-guide-entry-renderer):not(:has(a:is([href="/"],[href="/feed/history"],[href="/feed/subscriptions"]))),
+html[data-sl] ytd-guide-section-renderer:not(:has(a:is([href="/"],[href="/feed/history"],[href="/feed/subscriptions"]))),
+html[data-sl] :is(ytd-guide-collapsible-entry-renderer,ytd-guide-collapsible-section-entry-renderer) #expander-item,
+html[data-sl] :is(ytd-rich-item-renderer,ytd-video-renderer,yt-lockup-view-model):has(a[href*="/shorts/"]){display:none!important}
+html[data-sl-gate] ytd-app{visibility:hidden!important;pointer-events:none!important}
+html[data-sl-gate]{overflow:hidden!important}
+#studylens-gate{position:fixed!important;inset:0!important;z-index:2147483647!important;background:#080e22;overflow:auto!important}
+html[data-sl-history] ytd-browse:not([hidden]) #primary > :not(#studylens-feed),
+html[data-sl-history] ytd-browse:not([hidden]) #secondary,
+html[data-sl-history] ytd-browse:not([hidden]) ytd-item-section-renderer,
+html[data-sl-history] ytd-browse:not([hidden]) ytd-continuation-item-renderer{display:none!important}
+html[data-sl] ytd-guide-renderer:has(> #studylens-nav)>:not(#studylens-nav){display:none!important}
+#studylens-nav{display:grid;gap:4px;margin:12px;color:var(--yt-spec-text-primary,#171717)}
+#studylens-nav a{box-sizing:border-box;display:flex;align-items:center;gap:22px;padding:0 13px;height:42px;color:inherit;font:500 14px/1.4 Roboto,Arial,sans-serif;text-decoration:none;border-radius:11px}
+#studylens-nav a:hover,#studylens-nav a[aria-current]{background:var(--yt-spec-10-percent-layer,rgba(128,128,128,.18))}
+#studylens-nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

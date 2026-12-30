@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>StudyLens</title>
+<link rel="stylesheet" href="popup.css">
+<header><strong><img src="icons/128.png" alt="">StudyLens</strong><span id="status"></span></header>
+<main>
+<section id="home" hidden>
+<div class="row"><label for="profiles">Study profile</label><button class="link" id="edit">Edit</button><button class="link" id="add">New</button></div>
+<select id="profiles"></select>
+<div class="modes">
+<button data-mode="off"><svg viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/></svg>Normal</button>
+<button data-mode="learn"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Learning</button>
+<button data-mode="focus"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Focus</button></div>
+<div id="scope">
+<div class="pair"><div><label for="unit">Unit</label><select id="unit"></select></div><div><label for="topic">Topic</label><select id="topic"></select></div></div>
+<div id="duration"><label for="minutes">Session length</label><div class="times"><button>25 min</button><button>45 min</button><button>60 min</button><input type="number" min="1" max="240" id="minutes" title="Custom minutes" aria-label="Custom minutes"></div></div>
+<details><summary>Feed preferences</summary>
+<label><input type="checkbox" id="fill"> Find more lessons automatically</label><p>Search YouTube for your selected topic when Home has fewer than six matches.</p>
+<label><input type="checkbox" id="strict"> Hide clickbait and ambiguous titles</label>
+<label><input type="checkbox" id="comments"> Hide comments</label>
+<label for="exclude">Excluded phrases, separated by commas</label><input id="exclude" maxlength="500">
+<label for="language">Search language</label><input id="language" maxlength="35" placeholder="Any language">
+</details></div>
+<label class="defaultChoice"><input id="defaultTab" type="checkbox"> Use as default for new tabs</label><p id="hint"></p><button class="primary" id="apply">Apply changes</button>
+<button id="open">Open selection in new YouTube tab</button>
+</section>
+<section id="editor" hidden>
+<h1 id="heading">Create your study feed</h1>
+<p>Paste your syllabus or add topics separated by commas. You can review them before saving.</p>
+<label for="name">Profile name</label><input id="name" maxlength="70" placeholder="Name this profile">
+<label for="raw">Syllabus or topics</label>
+<textarea id="raw" maxlength="24000" rows="5" placeholder="Paste your text here"></textarea>
+<button class="primary" id="parse">Review topics</button>
+<section id="review" hidden><p>Check the headings and topics. Clear both fields to remove a unit.</p>
+<div id="units"></div><button id="extra">Add unit</button><button class="primary" id="save">Save and start learning</button></section>
+<div class="row"><button id="cancel">Cancel</button><button id="remove">Delete profile</button></div>
+</section>
+<div id="message" role="status"></div></main>
+<script src="rules.js"></script><script src="popup.js"></script></html>

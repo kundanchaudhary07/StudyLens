@@ -1,0 +1,36 @@
+# Dependencies and package artifacts
+node_modules/
+dist/
+coverage/
+.nyc_output/
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+
+# Browser and editor profiles
+.vscode/
+.idea/
+*.crx
+*.log
+debug.log
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Archives and backups
+*.zip
+*.bak
+*~
+
+# Test and audit output
+test-output/
+audit-output/

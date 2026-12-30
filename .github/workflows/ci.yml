@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate JavaScript syntax
+        run: |
+          node --check rules.js
+          node --check content.js
+          node --check worker.js
+          node --check popup.js
+
+      - name: Run automated tests
+        run: node --test tests/*.test.cjs
+
+      - name: Package production ZIP
+        run: node scripts/package-release.cjs
+
+      - name: Verify ZIP root manifest
+        run: python3 - <<'PY'
+import zipfile
+from pathlib import PurePosixPath
+
+path = "dist/StudyLens-4.1.0.zip"
+with zipfile.ZipFile(path) as z:
+    names = set(z.namelist())
+    assert "manifest.json" in names
+    manifest = z.read("manifest.json")
+    assert b'"manifest_version": 3' in manifest
+    assert b'"version": "4.1.0"' in manifest
+    for name in names:
+        assert ".." not in PurePosixPath(name).parts
+print("ZIP package and manifest verified")
+PY
