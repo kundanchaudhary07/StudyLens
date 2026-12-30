@@ -9,11 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-1ce4d3">
-  <img alt="Technology" src="https://img.shields.io/badge/Vanilla-JavaScript-f7ba3b">
-  <img alt="Platform" src="https://img.shields.io/badge/Platform-Chrome-4285F4">
-  <img alt="Version" src="https://img.shields.io/badge/Version-4.1.0-080e22">
-  <img alt="Status" src="https://img.shields.io/badge/Status-Beta-ffba24">
+  <strong>Manifest V3</strong> · Vanilla JavaScript · Chrome · Version 4.1.0 · Beta
 </p>
 
 StudyLens is a Chrome extension that helps students, competitive examination aspirants, developers and self-learners reduce YouTube distractions. It uses saved academic profiles, syllabus topics and local rule-based matching to filter YouTube content and provide a focused study feed.
@@ -203,7 +199,7 @@ The manifest does not request host permissions for unrelated websites.
 
 ## Privacy and Data Handling
 
-StudyLens stores profile names, syllabus text, unit/topic selections, feed preferences and focus timestamps in Chrome storage. Temporary tab sessions use `chrome.storage.session`.
+StudyLens stores profiles and syllabus text in `chrome.storage.local`. Tab selections, timers and feed settings are held in `chrome.storage.session`; choosing a default also stores that default and its settings locally. Data is isolated to the Chrome profile where the extension is installed. The extension does not use `chrome.storage.sync`.
 
 Lesson discovery sends a selected search query to YouTube. The extension performs no third-party analytics requests and does not use API keys. Public thumbnails are loaded from `i.ytimg.com`.
 
@@ -224,7 +220,6 @@ StudyLens-v1/
 ├── icons/
 ├── tests/
 ├── scripts/
-├── docs/
 ├── .github/
 ├── README.md
 ├── PRIVACY.md

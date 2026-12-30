@@ -13,6 +13,9 @@ async function state(id,url=""){
     if(studyDefault&&!/^https:\/\/www\.youtube\.com\/(watch|shorts|live)([?\/]|$)/.test(url))tab={...studyDefault};
     await session.set({[key(id)]:tab});
   }
+  if(!tab&&!profiles.length){
+    return {...initial,...study,profiles,active:'',mode:'off',until:0,isDefault:false,hasDefault:!!studyDefault};
+  }
   if(!tab){
     tab=studyDefault&&profiles.some(p=>p.id===studyDefault.active)
       ?{...studyDefault}:{active:profiles[0]?.id||'',mode:'off',until:0};
@@ -71,7 +74,8 @@ async function handle(msg,sender){
   }else if((msg.clearDefault&&prior?.active===msg.previous)||(msg.remove&&prior?.active===msg.remove)){
     await chrome.storage.local.remove('studyDefault');
   }
-  await session.set({[key(id)]:tab});
+  if(msg.remove)await session.remove(key(id));
+  else await session.set({[key(id)]:tab});
   const ids=[id];
   if(msg.edit||msg.remove){
     for(const [k,value] of Object.entries(await session.get(null))){

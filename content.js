@@ -212,7 +212,7 @@ option:checked:focus-visible{background:var(--chosen)}
       rows.replaceChildren();signature=key;
       for(const [id,lesson] of lessons){
         const a=node('a',rows);a.href=lesson.href;
-        const img=node('img',a);img.loading='lazy';img.alt='';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
+        const img=node('img',a);img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
         node('span',a,lesson.title);
       }
     }
@@ -278,7 +278,7 @@ option:checked:focus-visible{background:var(--chosen)}
       if(count>=9){buffer.push(v);continue}
       const a=node('a',grid);a.href='/watch?v='+v.id;a.dataset.video=v.id;
       const fig=node('figure',a),img=node('img',fig);
-      img.alt='';img.loading='lazy';img.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';
+      img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';
       if(v.duration)node('time',fig,v.duration);
       node('h3',a,v.title);node('small',a,v.channel);count++;
     }
@@ -305,7 +305,7 @@ option:checked:focus-visible{background:var(--chosen)}
         let videos=add?extra.get(key):null;
         if(!videos){
           try{
-            const res=await fetch('/results?search_query='+encodeURIComponent(term),{credentials:'omit',signal:ctrl.signal});
+            const res=await fetch('/results?search_query='+encodeURIComponent(term),{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
             if(!res.ok)throw Error();
             const page=await res.text();
             if(ctrl!==pending)return;

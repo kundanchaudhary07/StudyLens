@@ -9,30 +9,25 @@ StudyLens is a local-first Chrome Manifest V3 extension. It does not provide acc
 - profile names;
 - pasted or manually entered syllabus text;
 - extracted unit names and topics;
-- selected profile, unit and topic;
-- normal, learning or focus mode;
-- focus duration and focus expiry timestamp;
-- exclusions, search language and feed preference switches;
-- the optional default profile for newly opened YouTube tabs.
+- the optional default profile for newly opened YouTube tabs, including its selected scope and saved preferences.
 
 Profiles remain stored until deleted or extension storage is cleared.
 
 ## Temporary tab data
 
-`chrome.storage.session` stores one session entry per open YouTube tab, including the selected profile and topic, mode and focus expiry. The extension removes a tab entry when the tab closes. Tab sessions are temporary and may reset on browser restart or extension reload.
+`chrome.storage.session` stores each tab's active profile, unit and topic, mode, focus expiry, duration and feed preferences. The extension removes a tab entry when the tab closes and removes associated tab entries when a profile is deleted. Tab sessions are temporary and may reset on browser restart or extension reload. If a user does not save a default, the current tab's settings are not persisted across those resets.
 
 ## External network requests
 
-- Public YouTube search pages are requested only when lesson discovery is used or automatic feed discovery is enabled.
-- The selected query and optional language are included in the YouTube search URL.
-- Public thumbnails are requested from `i.ytimg.com` using video IDs.
-- YouTube may receive normal browser and network information when these requests occur.
+- `www.youtube.com/results`: requested when the user selects lesson discovery or when automatic feed discovery is enabled. The URL contains a search term derived from the selected topic, its syllabus context when needed, the word "tutorial", and the optional search language. The request omits credentials and sets `no-referrer`; it does not send profile names or the pasted syllabus.
+- `i.ytimg.com`: the browser loads a public thumbnail when a discovered or matching history card is rendered. The URL contains the public YouTube video ID; the image request sets `no-referrer`.
+- YouTube receives normal network-level information, such as the requesting IP address and browser request headers, when requests occur. StudyLens does not add an account identifier or tracking parameter.
 
-The extension does not send profile text or full syllabus content to YouTube. It does not use analytics or third-party trackers.
+Search requests are bounded by the interface: a search is not started while another is pending, each fetch has a 16-second abort timeout, and Load More processes at most two search variants per click. There is no automatic retry loop. Results are cached in a per-tab in-memory map capped at 24 entries; that cache is cleared when study mode ends. The extension does not contact a StudyLens server or shared configuration service and does not use analytics or third-party trackers.
 
 ## Permissions
 
-The manifest requests only `storage` and YouTube content-script access. It does not request notifications, bookmarks, downloads, history or access to unrelated domains.
+The manifest requests only `storage` as an API permission and injects scripts only on `https://www.youtube.com/*`. It does not request notifications, bookmarks, downloads, browser history or access to unrelated websites. It does not use `chrome.storage.sync`.
 
 ## Processing
 
@@ -47,6 +42,8 @@ Users can:
 - switch to Normal mode;
 - remove the extension from Chrome;
 - clear extension site/storage data through Chrome.
+
+Each Chrome profile has its own extension storage. StudyLens does not synchronize profiles between browser profiles or devices.
 
 ## Changes
 

@@ -11,5 +11,3 @@
 - Added YouTube Shorts hiding and watch-page study gating.
 - Added optional feed exclusions, strict matching and language preferences.
 - Added local profile storage and session cleanup.
-
-Changes in this public-release audit are documented in the repository diff and pull request history.

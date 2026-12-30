@@ -19,8 +19,7 @@ const runtime = [
   'icons/16.png',
   'icons/32.png',
   'icons/48.png',
-  'icons/128.png',
-  'icons/256.png'
+  'icons/128.png'
 ];
 
 for (const file of runtime) {
