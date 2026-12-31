@@ -4,8 +4,8 @@ const cp = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
-const output = path.join(dist, 'StudyLens-4.1.0.zip');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
+const output = path.join(dist, `StudyLens-${manifest.version}.zip`);
 
 const runtime = [
   'manifest.json',
@@ -25,14 +25,12 @@ const runtime = [
 for (const file of runtime) {
   if (!fs.existsSync(path.join(root, file))) throw new Error(`Missing runtime file: ${file}`);
 }
-if (manifest.version !== '4.1.0') throw new Error('Manifest version must be 4.1.0');
-
 fs.mkdirSync(dist, { recursive: true });
 if (fs.existsSync(output)) fs.unlinkSync(output);
 
 if (process.platform === 'win32') {
   const files = runtime.map(file => `'${file}'`).join(',');
-  const command = `$files=@(${files}); Compress-Archive -Path $files -DestinationPath '${output}' -Force`;
+  const command = `$files=@(${files}); Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $archive=[System.IO.Compression.ZipFile]::Open('${output}',[System.IO.Compression.ZipArchiveMode]::Create); try { foreach($file in $files) { [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path '${root}' $file),$file,[System.IO.Compression.CompressionLevel]::Optimal) | Out-Null } } finally { $archive.Dispose() }`;
   cp.execFileSync('powershell.exe', ['-NoProfile', '-Command', `Set-Location '${root}'; ${command}`], { stdio: 'inherit' });
 } else {
   const python = fs.existsSync('/usr/bin/python3') ? '/usr/bin/python3' : 'python3';

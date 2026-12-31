@@ -33,5 +33,20 @@
 <div id="units"></div><button id="extra">Add unit</button><button class="primary" id="save">Save and start learning</button></section>
 <div class="row"><button id="cancel">Cancel</button><button id="remove">Delete profile</button></div>
 </section>
+<details id="privacy">
+<summary>Privacy &amp; Data</summary>
+<p class="privacyStatement">Your syllabus and preferences stay in this Chrome profile. StudyLens does not collect personal account information or track your browsing activity. Optional lesson discovery sends selected academic search terms to YouTube.</p>
+<label><input type="checkbox" id="onlineDiscovery"> Enable online lesson discovery</label>
+<p>Off by default. When enabled, Find lessons and automatic discovery send the selected topic query to YouTube; generated thumbnails load from YouTube. YouTube receives normal network information such as your IP address. Local-only mode does not stop YouTube's own page traffic.</p>
+<label for="privacyProfile">Delete an individual subject</label>
+<div class="privacyActions"><select id="privacyProfile" aria-label="Subject to delete"></select><button id="deleteSubject">Delete subject</button></div>
+<div class="privacyActions">
+<button id="viewData">View stored data</button>
+<button id="clearData">Clear all extension data</button>
+<button id="resetSettings">Reset extension settings</button>
+</div>
+<pre id="storedData" hidden></pre>
+<a class="privacyPolicy" href="https://github.com/kundanchaudhary07/StudyLens/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy policy</a>
+</details>
 <div id="message" role="status"></div></main>
 <script src="rules.js"></script><script src="popup.js"></script></html>

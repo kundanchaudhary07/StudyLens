@@ -7,7 +7,9 @@ const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
 
 test('manifest is Manifest V3 and references existing production files', () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '4.1.0');
+  assert.equal(manifest.version, '4.1.2');
+  assert.equal(manifest.minimum_chrome_version, '102');
+  assert.equal(manifest.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'");
 
   const required = [
     manifest.action.default_popup,

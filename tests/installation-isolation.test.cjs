@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 class StorageArea {
   #data = new Map();
+  accessLevel;
 
   async get(keys) {
     const requested = keys == null ? [...this.#data.keys()] : Array.isArray(keys) ? keys : [keys];
@@ -23,6 +24,10 @@ class StorageArea {
   async clear() {
     this.#data.clear();
   }
+
+  async setAccessLevel({ accessLevel }) {
+    this.accessLevel = accessLevel;
+  }
 }
 
 function createInstallation(extensionId) {
@@ -35,7 +40,8 @@ function createInstallation(extensionId) {
       storage: { local, session },
       runtime: {
         getURL: file => `chrome-extension://${extensionId}/${file}`,
-        onMessage: { addListener: listener => { onMessage = listener; } }
+        onMessage: { addListener: listener => { onMessage = listener; } },
+        onConnect: { addListener: () => {} }
       },
       tabs: {
         sendMessage: async () => {},
@@ -92,8 +98,45 @@ test('fresh installation starts without profiles or persisted academic data', as
 
   assert.equal(result.profiles.length, 0);
   assert.equal(result.active, '');
+  assert.equal(result.onlineDiscovery, false);
+  assert.equal(installation.local.accessLevel, 'TRUSTED_CONTEXTS');
+  assert.equal(installation.session.accessLevel, 'TRUSTED_CONTEXTS');
   assert.deepEqual(await installation.local.get(null), {});
   assert.deepEqual(await installation.session.get(null), {});
+});
+
+test('privacy actions disable discovery on reset and clear only this installation', async () => {
+  const first = createInstallation('privacy-first');
+  const second = createInstallation('privacy-second');
+  const deadline = Date.now() + 60_000;
+
+  await first.send({
+    type: 'study-save',
+    tab: 1,
+    edit: true,
+    makeDefault: true,
+    study: studyProfile('devops', 'DevOps', 'Kubernetes', deadline)
+  });
+  await first.send({ type: 'study-online-setting', tab: 1, enabled: true });
+  assert.equal((await first.send({ type: 'study-read', tab: 1 })).onlineDiscovery, true);
+
+  await first.send({ type: 'study-reset-settings', tab: 1 });
+  const resetState = await first.send({ type: 'study-read', tab: 1 });
+  const resetLocal = await first.local.get(null);
+  const resetTab = (await first.session.get('studyTab:1'))['studyTab:1'];
+  assert.equal(resetState.onlineDiscovery, false);
+  assert.equal(resetState.profiles[0].name, 'DevOps');
+  assert.deepEqual(Object.keys(resetLocal.study), ['profiles']);
+  assert.deepEqual(resetLocal.studyDefault, undefined);
+  assert.deepEqual(resetLocal.studyPreferences, undefined);
+  assert.equal(resetTab.mode, 'off');
+  assert.equal(resetTab.until, 0);
+
+  await first.send({ type: 'study-clear-all', tab: 1 });
+  assert.deepEqual(await first.local.get(null), {});
+  assert.deepEqual(await first.session.get(null), {});
+  assert.deepEqual(await second.local.get(null), {});
+  assert.deepEqual(await second.session.get(null), {});
 });
 
 test('independent installations isolate profiles, defaults, timers, deletion and reset', async () => {

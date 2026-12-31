@@ -73,3 +73,12 @@ input[type=checkbox]:focus-visible,summary:focus-visible{outline:2px solid var(-
 header{background:#080e22}
 #hint{margin:6px 0;font-size:11px}
 #open{margin-top:4px}
+#privacy{margin-top:12px;border-bottom:0}
+#privacy .privacyStatement{padding:9px 10px;border-left:2px solid var(--accent);background:#0d1730;border-radius:0 8px 8px 0;color:#dce8ff}
+#privacy>p{font-size:12px;line-height:1.5}
+#privacy .privacyActions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:7px 0}
+#privacy .privacyActions button{width:auto;padding:8px 10px;font-size:12px}
+#privacy #deleteSubject{max-width:116px}
+#privacy #storedData{max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1730;border:1px solid var(--line);border-radius:8px;padding:9px;font:11px/1.4 ui-monospace,Consolas,monospace;color:#dce8ff}
+#privacy .privacyPolicy{display:inline-block;color:var(--accent);font-size:12px;font-weight:600;padding:5px 0}
+#privacy button:disabled,#privacy select:disabled{opacity:.55;cursor:not-allowed}

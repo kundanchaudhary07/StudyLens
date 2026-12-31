@@ -80,3 +80,13 @@ test('handles focus expiration and scope selection', () => {
   assert.equal(scope(p).length, 1);
   assert.equal(query(scope(p)[0], 'Hindi'), 'Kubernetes Pods tutorial Hindi');
 });
+
+test('search query removes URLs, contact details and long numeric identifiers', () => {
+  const value = query({
+    topic: 'Kubernetes contact jane@example.com https://example.com +1 202 555 0199 ID 123456789',
+    context: 'DevOps'
+  }, '');
+
+  assert.equal(value, 'Kubernetes contact ID tutorial');
+  assert.doesNotMatch(value, /@|https?:|202|123456789/);
+});

@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "StudyLens",
-  "version": "4.1.0",
+  "version": "4.1.2",
+  "minimum_chrome_version": "102",
   "description": "Build a study feed from a pasted syllabus. Save subjects, select units and focus on relevant YouTube lessons.",
   "permissions": [
     "storage"
@@ -48,5 +49,8 @@
   ],
   "background": {
     "service_worker": "worker.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
   }
 }

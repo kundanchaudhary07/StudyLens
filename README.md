@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>Manifest V3</strong> · Vanilla JavaScript · Chrome · Version 4.1.0 · Beta
+  <strong>Manifest V3</strong> · Vanilla JavaScript · Chrome 102+ · Version 4.1.2 · Beta
 </p>
 
 StudyLens is a Chrome extension that helps students, competitive examination aspirants, developers and self-learners reduce YouTube distractions. It uses saved academic profiles, syllabus topics and local rule-based matching to filter YouTube content and provide a focused study feed.
@@ -28,6 +28,8 @@ StudyLens is a Chrome extension that helps students, competitive examination asp
 - [Updating the Extension](#updating-the-extension)
 - [Permissions Explained](#permissions-explained)
 - [Privacy and Data Handling](#privacy-and-data-handling)
+- [Local-only Mode and Privacy Controls](#local-only-mode-and-privacy-controls)
+- [Privacy Audit](#privacy-audit)
 - [Project Structure](#project-structure)
 - [Performance](#performance)
 - [Known Limitations](#known-limitations)
@@ -108,7 +110,7 @@ The popup edits profile preferences and sends them to the service worker. The wo
 
 StudyLens can be installed from a GitHub Release while the project is in beta.
 
-1. Open the GitHub Releases page and download the latest `StudyLens-4.1.0.zip` file.
+1. Open the GitHub Releases page and download the latest `StudyLens-4.1.2.zip` file.
 2. In Windows File Explorer, extract the downloaded ZIP into a permanent folder, for example `Documents\StudyLens`.
 3. Open Google Chrome.
 4. Enter `chrome://extensions/` in the address bar.
@@ -193,17 +195,27 @@ Profiles and defaults remain in Chrome local storage. Temporary tab sessions may
 |---|---|---|
 | `storage` | Save profiles and tab sessions | Profile text, selections and focus timestamps |
 | YouTube content script match | Display, filter and discover YouTube lessons | Public YouTube page metadata and DOM elements |
-| YouTube thumbnail domain | Load public video thumbnails in generated cards | Video ID and thumbnail URL |
+| Optional online discovery | Request YouTube results and custom-card thumbnails after opt-in | Selected topic query and public video ID |
 
 The manifest does not request host permissions for unrelated websites.
 
 ## Privacy and Data Handling
 
-StudyLens stores profiles and syllabus text in `chrome.storage.local`. Tab selections, timers and feed settings are held in `chrome.storage.session`; choosing a default also stores that default and its settings locally. Data is isolated to the Chrome profile where the extension is installed. The extension does not use `chrome.storage.sync`.
+Each Chrome profile has independent extension storage. Profiles, syllabus text and extracted topics are stored in `chrome.storage.local`; each tab's current subject, mode, timer and feed preferences use `chrome.storage.session`. Storage is restricted to trusted extension contexts. StudyLens does not use `chrome.storage.sync`, accounts, analytics, API keys or a StudyLens server.
 
-Lesson discovery sends a selected search query to YouTube. The extension performs no third-party analytics requests and does not use API keys. Public thumbnails are loaded from `i.ytimg.com`.
+Online lesson discovery is **off by default**. While it is off, StudyLens does not request YouTube search results or load thumbnails for its custom cards. If enabled in **Privacy & Data**, the selected topic query (and unit context where needed), the word “tutorial” and any optional search-language value are sent to YouTube; generated thumbnails come from `i.ytimg.com`. The full profile name and pasted syllabus are not sent. YouTube still receives its normal page traffic and network information. See [PRIVACY.md](PRIVACY.md) for the complete request and storage inventory.
 
-Delete profiles through **Edit**. To remove all extension storage, remove the extension or clear the profile from Chrome's extension storage through browser tools. Read [PRIVACY.md](PRIVACY.md) for the data-flow inventory.
+In **Privacy & Data**, users can view saved extension data, delete one subject, clear all StudyLens data, or reset settings while retaining profiles. You can also switch modes or delete a profile through **Edit**.
+
+## Local-only Mode and Privacy Controls
+
+Fresh installations start in local-only mode. Syllabus parsing and filtering work locally; only optional discovery needs the network. The search-term sanitizer removes URLs and email-, phone- and long-number-like strings, but cannot recognize every personal name or sensitive phrase. Do not select personal text as a topic if you enable online discovery.
+
+**Clear all extension data** removes StudyLens profiles, syllabus content, preferences, defaults and temporary sessions in this Chrome profile. **Reset extension settings** turns off discovery, resets modes and defaults, and keeps saved profiles and syllabus text. Neither option changes YouTube account data, cookies or watch history. Uninstalling the extension is controlled by Chrome and may also remove its stored data.
+
+## Privacy Audit
+
+See [PRIVACY_AUDIT.md](PRIVACY_AUDIT.md) for the source-review findings, external request inventory, automated test results and remaining manual checks.
 
 ## Project Structure
 
@@ -223,6 +235,7 @@ StudyLens-v1/
 ├── .github/
 ├── README.md
 ├── PRIVACY.md
+├── PRIVACY_AUDIT.md
 ├── CONTRIBUTING.md
 ├── SECURITY.md
 ├── CHANGELOG.md
@@ -265,9 +278,19 @@ The content script limits title classification to newly added or changed cards, 
 | Dropdown clipped | Resize Chrome or choose another browser zoom level |
 | Shorts still appearing | Refresh YouTube after changing mode; ensure Learning or Focus is active |
 | Load More not working | Wait for the request, retry with a network connection or change topic |
+| Lesson search is unavailable | Open **Privacy & Data** in the popup and enable online lesson discovery; check the YouTube connection |
+| Want to stop extension searches | Turn off **Enable online lesson discovery**; this does not stop YouTube's own network requests |
+| Need to remove stored study data | Use **Clear all extension data** in **Privacy & Data**, or delete an individual subject there |
 | Extension not updating | Replace files in the permanent folder and reload the extension |
 | Profile not loading | Reopen the popup and verify Chrome storage is enabled |
 | Wrong subject in another tab | Apply the desired subject in that tab; Learn/Normal changes are tab-specific |
+| StudyLens remains in an already-open tab after disable or reload | Current versions request automatic cleanup when Chrome disconnects the extension lifecycle port. Switch back to the YouTube tab to trigger the fallback context check. If Chrome has already discarded the content-script execution context before cleanup runs, refresh that tab to restore YouTube completely. |
+
+## Extension lifecycle and verification
+
+StudyLens 4.1.2 listens for its content-script runtime port to disconnect and checks extension availability when a YouTube tab becomes visible, receives focus or is restored from the back-forward cache. The teardown is idempotent: it aborts lesson searches, clears timers/frames, disconnects observers, removes StudyLens-owned UI and attributes, and restores card visibility markers without clearing saved profiles or changing YouTube history.
+
+Chrome controls when extension contexts are invalidated during disable, uninstall, update and developer reload. If Chrome terminates the context before its disconnect callback can run, an already-open page cannot be guaranteed to clean itself automatically. Reload that YouTube tab if StudyLens marks or elements remain. For manual verification, enable Learning, disable StudyLens in `chrome://extensions`, and check the active and inactive YouTube tabs; then repeat with an active Focus timer, a pending lesson search and after reloading the extension. Automated Node tests simulate lifecycle-port invalidation and page cleanup, but do not replace these real Chrome checks.
 
 ## Frequently Asked Questions
 

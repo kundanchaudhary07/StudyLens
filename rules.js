@@ -1,4 +1,4 @@
-const initial = {profiles:[], active:'', mode:'off', until:0, minutes:45, fill:false, strict:true, comments:true, exclude:'', language:''};
+const initial = {profiles:[], active:'', mode:'off', until:0, minutes:45, fill:false, strict:true, comments:true, exclude:'', language:'', onlineDiscovery:false};
 function modeOf(s){return s.mode==='focus' && s.until<=Date.now() ? 'off':s.mode}
 function clean(x){return x.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}+#]+/gu,' ').trim()}
 function split(x){return [...new Set(x.split(/[,;•|\n]+/).map(t=>t.trim().replace(/^[-–—*]\s*/,'')).filter(clean))]}
@@ -43,13 +43,26 @@ function scope(p){
     if(p.unit!==-1&&i!==p.unit)return [];
     if(p.topic&&![u.name,...u.topics].some(t=>clean(t)===clean(p.topic)))return [];
     const list=p.topic?[p.topic]:[...u.topics,u.name];
-    return [...new Set(list.filter(Boolean))].map(t=>({topic:t,context:u.name||p.name}));
+    return [...new Set(list.filter(Boolean))].map(t=>({topic:t,context:u.name||''}));
   });
 }
+function safeSearchPart(value){
+  return String(value||'')
+    .normalize('NFKC')
+    .replace(/https?:\/\/\S+|www\.\S+/giu,' ')
+    .replace(/\b[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}\b/gu,' ')
+    .replace(/(?:\+?\d[\d ().-]{6,}\d)/gu,' ')
+    .replace(/\b\d{8,}\b/gu,' ')
+    .replace(/[^\p{L}\p{M}\p{N}+#. -]/gu,' ')
+    .replace(/\s+/g,' ')
+    .trim()
+    .slice(0,80);
+}
 function query(item,language){
-  const {topic,context}=item;
-  const prefix=ambiguous.has(clean(topic))&&!contains(clean(context),clean(topic))?context+' ':'';
-  return prefix+topic+' tutorial'+(language?' '+language:'');
+  const topic=safeSearchPart(item.topic),context=safeSearchPart(item.context);
+  const prefix=ambiguous.has(clean(topic))&&context&&!contains(clean(context),clean(topic))?context+' ':'';
+  const languagePart=safeSearchPart(language);
+  return [prefix+topic,'tutorial',languagePart].filter(Boolean).join(' ');
 }
 function classifier(p,s){
   const list=scope(p).map(x=>({...x,key:clean(x.topic),ctx:clean(x.context)}));

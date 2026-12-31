@@ -3,6 +3,55 @@ const cards='ytd-video-renderer,ytd-rich-item-renderer,ytd-compact-video-rendere
 const titles='#video-title,.yt-lockup-metadata-view-model__title,h3 a';
 let pending,dispose=()=>{};
 const extra=new Map();
+let contextInvalidated=false,lifecyclePort=null,lifecycleRecovery=0,recoveryAttempted=false;
+function restorePageEffects(){
+  dispose();
+  pending?.abort();pending=null;extra.clear();
+  const html=document.documentElement;
+  for(const attr of ['data-sl','data-sl-paused','data-sl-comments','data-sl-focus','data-sl-home','data-sl-history','data-sl-gate'])html?.removeAttribute(attr);
+  document.querySelectorAll('[data-sl-checked],[data-sl-hidden]').forEach(card=>{
+    card.removeAttribute('data-sl-hidden');
+    card.removeAttribute('data-sl-checked');
+  });
+  document.querySelectorAll('#studylens-feed,#studylens-nav,#studylens-gate').forEach(element=>element.remove());
+}
+function extensionContextAvailable(){
+  try{return !!chrome.runtime?.id&&!!chrome.runtime.getURL('manifest.json')}
+  catch{return false}
+}
+function cleanup(){
+  if(contextInvalidated)return;
+  contextInvalidated=true;
+  clearTimeout(lifecycleRecovery);
+  try{chrome.runtime.onMessage.removeListener(onStudyUpdate)}catch{}
+  document.removeEventListener('visibilitychange',checkExtensionContext);
+  window.removeEventListener('pageshow',checkExtensionContext);
+  window.removeEventListener('focus',checkExtensionContext);
+  const port=lifecyclePort;lifecyclePort=null;
+  try{port?.disconnect()}catch{}
+  restorePageEffects();
+}
+function checkExtensionContext(){
+  if(!extensionContextAvailable())cleanup();
+}
+function connectLifecycle(){
+  if(contextInvalidated)return;
+  if(!extensionContextAvailable()){cleanup();return}
+  try{
+    const port=chrome.runtime.connect({name:'studylens-lifecycle'});
+    lifecyclePort=port;
+    port.onDisconnect.addListener(()=>{
+      if(lifecyclePort===port)lifecyclePort=null;
+      if(!extensionContextAvailable()){cleanup();return}
+      if(!recoveryAttempted){
+        recoveryAttempted=true;
+        lifecycleRecovery=setTimeout(connectLifecycle,250);
+      }
+    });
+  }catch{
+    if(!extensionContextAvailable())cleanup();
+  }
+}
 function node(tag,parent,text=''){
   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el;
 }
@@ -80,7 +129,8 @@ function guardPages(rank,items,s,p){
 }
 
 function configure(s){
-  dispose();
+  if(contextInvalidated)return;
+  restorePageEffects();
   const p=s?.profiles.find(x=>x.id===s.active);
   if(!p||modeOf(s)==='off')return;
   const html=document.documentElement,rank=classifier(p,s),items=scope(p);
@@ -167,10 +217,10 @@ option:checked:focus-visible{background:var(--chosen)}
   const choices=new Map();
   for(const i of items)if(clean(i.topic))choices.set(query(i,s.language),i);
   for(const [q,i] of choices)select.add(new Option(i.topic,q));
-  if(!choices.size)select.add(new Option(p.name,p.name));
+  if(!choices.size)select.add(new Option('No topics available',''));
   const allTopics=!p.topic&&choices.size>1;
   if(allTopics)select.prepend(new Option('All topics','',true,true));
-  const selectedQuery=()=>select.value||choices.keys().next().value||p.name;
+  const selectedQuery=()=>select.value||choices.keys().next().value||'';
   const find=node('button',actions,'Find lessons');find.className='main';
   const next=node('button',actions,'Load more');next.className='more';
   const note=node('div',box);note.className='note';
@@ -212,7 +262,9 @@ option:checked:focus-visible{background:var(--chosen)}
       rows.replaceChildren();signature=key;
       for(const [id,lesson] of lessons){
         const a=node('a',rows);a.href=lesson.href;
-        const img=node('img',a);img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
+        if(s.onlineDiscovery){
+          const img=node('img',a);img.loading='lazy';img.referrerPolicy='no-referrer';img.alt='';img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
+        }
         node('span',a,lesson.title);
       }
     }
@@ -237,25 +289,26 @@ option:checked:focus-visible{background:var(--chosen)}
     const base=selectedQuery();
     if(allTopics&&!select.value)return Array.from(choices.keys());
     const subject=base.replace(/ tutorial(?= |$)/i,'');
-    const selected=choices.get(base);
-    const core=selected?.topic.replace(/^(?:fundamentals|basics|introduction) (?:of|to) /i,'')||subject;
-    const lang=s.language?' '+s.language:'';
-    return [...new Set([base,subject,core+' for beginners'+lang,core+' full course'+lang,subject+' practical examples',subject+' lecture',subject+' explained',subject+' advanced tutorial'])];
+    const core=subject.replace(/^(?:fundamentals|basics|introduction) (?:of|to) /i,'');
+    return [...new Set([base,subject,core+' for beginners',core+' full course',subject+' practical examples',subject+' lecture',subject+' explained',subject+' advanced tutorial'])];
   }
   function report(){
+    if(!active)return;
     historyView();
     note.hidden=!empty.hidden;
     const count=grid.childElementCount;
     const label=n+(n===1?' match':' matches')+(location.pathname==='/feed/history'?' in recent history':' from your feed');
-    const text=pending&&!more?'Finding lessons…':count?count+' lessons from YouTube search':reason||(n?label:'Choose a topic and select Find lessons.');
+    const text=!s.onlineDiscovery?'Local-only mode: enable online discovery in the popup to search YouTube.':pending&&!more?'Finding lessons…':count?count+' lessons from YouTube search':reason||(n?label:'Choose a topic and select Find lessons.');
     if(info.textContent!==text)info.textContent=text;
     const heading=count&&n?label:'';
     if(foot.textContent!==heading)foot.textContent=heading;
-    link.href='/results?search_query='+encodeURIComponent(selectedQuery());
-    find.textContent=pending&&!more?'Searching…':count?'Refresh lessons':'Find lessons';
-    find.disabled=!!pending;
+    link.hidden=!s.onlineDiscovery||!selectedQuery();
+    if(link.hidden)link.removeAttribute('href');
+    else link.href='/results?search_query='+encodeURIComponent(selectedQuery());
+    find.textContent=!s.onlineDiscovery?'Online discovery off':pending&&!more?'Searching…':count?'Refresh lessons':'Find lessons';
+    find.disabled=!!pending||!s.onlineDiscovery||!selectedQuery();
     bottom.hidden=!count&&!cursor;
-    next.disabled=!!pending||exhausted;
+    next.disabled=!!pending||exhausted||!s.onlineDiscovery;
     next.textContent=more?'Loading…':exhausted?'End of results':'Load more';
     feedback.textContent=more?'':reason;
     html.toggleAttribute('data-sl-paused',n<6);
@@ -278,7 +331,8 @@ option:checked:focus-visible{background:var(--chosen)}
       if(count>=9){buffer.push(v);continue}
       const a=node('a',grid);a.href='/watch?v='+v.id;a.dataset.video=v.id;
       const fig=node('figure',a),img=node('img',fig);
-      img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';
+      img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';
+      if(s.onlineDiscovery)img.src='https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg';
       if(v.duration)node('time',fig,v.duration);
       node('h3',a,v.title);node('small',a,v.channel);count++;
     }
@@ -290,6 +344,11 @@ option:checked:focus-visible{background:var(--chosen)}
   }
   async function search(add=false){
     if(pending)return;
+    if(!s.onlineDiscovery||!selectedQuery()){
+      reason=!s.onlineDiscovery?'Online lesson discovery is disabled. Enable it in the popup to search YouTube.':'No academic topics are available to search.';
+      report();
+      return;
+    }
     attempted=true;more=add;
     const q=selectedQuery(),selected=select.value?choices.get(q):null,variants=queries();
     const classify=selected?classifier({...p,topic:selected.topic},s):rank;
@@ -305,7 +364,10 @@ option:checked:focus-visible{background:var(--chosen)}
         let videos=add?extra.get(key):null;
         if(!videos){
           try{
-            const res=await fetch('/results?search_query='+encodeURIComponent(term),{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+            const destination=new URL('/results',location.origin);
+            if(destination.origin!=='https://www.youtube.com')throw Error('Unexpected search origin');
+            destination.searchParams.set('search_query',term);
+            const res=await fetch(destination.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
             if(!res.ok)throw Error();
             const page=await res.text();
             if(ctrl!==pending)return;
@@ -406,6 +468,7 @@ option:checked:focus-visible{background:var(--chosen)}
     }
   }
   function mount(){
+    if(!active)return;
     syncGuide();
     const path=location.pathname,home=path==='/'||path==='/feed/subscriptions';
     html.toggleAttribute('data-sl-home',home);
@@ -425,7 +488,7 @@ option:checked:focus-visible{background:var(--chosen)}
     }
     if(!target)return;
     report();
-    if(s.fill&&path==='/'&&!attempted&&!autoTimer){
+    if(s.onlineDiscovery&&s.fill&&path==='/'&&!attempted&&!autoTimer){
       autoTimer=setTimeout(()=>{
         autoTimer=0;
         if(!active||location.pathname!=='/'||!panel.isConnected||attempted||n>=6)return;
@@ -435,9 +498,11 @@ option:checked:focus-visible{background:var(--chosen)}
     }
   }
   function update(){
+    if(!active)return;
     if(!render)render=setTimeout(()=>{render=0;mount()},180);
   }
   function check(card){
+    if(!active)return;
     if(!card.isConnected||card.parentElement?.closest(cards))return;
     const title=card.querySelector(titles)?.textContent.trim()||card.querySelector('a[href^="/watch"][title]')?.title||'';
     if(!memory.has(title)){if(memory.size>1500)memory.clear();memory.set(title,rank(title))}
@@ -448,6 +513,7 @@ option:checked:focus-visible{background:var(--chosen)}
   }
   function drain(){
     frame=0;
+    if(!active)return;
     const end=performance.now()+4;
     for(const c of queue){
       queue.delete(c);check(c);
@@ -465,6 +531,7 @@ option:checked:focus-visible{background:var(--chosen)}
     if(el.childElementCount)el.querySelectorAll(cards).forEach(enqueue);
   }
   const observer=new MutationObserver(records=>{
+    if(!active)return;
     for(const r of records){
       const el=r.target.nodeType===1?r.target:r.target.parentElement;
       if(!el)continue;
@@ -498,6 +565,7 @@ option:checked:focus-visible{background:var(--chosen)}
   collect(html);mount();
   if(s.mode==='focus')expiry=setTimeout(()=>dispose(),Math.max(0,s.until-Date.now()));
   dispose=()=>{
+    if(!active)return;
     active=false;nav.remove();stopGuard();html.removeAttribute("data-sl-history");
     resize.disconnect();cancelAnimationFrame(layoutFrame);clearTimeout(settle);clearTimeout(late);
     window.removeEventListener('resize',align);document.removeEventListener('yt-navigate-finish',align);
@@ -507,12 +575,27 @@ option:checked:focus-visible{background:var(--chosen)}
     panel.remove();
     for(const k of ['data-sl','data-sl-paused','data-sl-comments','data-sl-focus'])html.removeAttribute(k);
     document.querySelectorAll('[data-sl-checked],[data-sl-hidden]').forEach(c=>{c.removeAttribute('data-sl-hidden');c.removeAttribute('data-sl-checked')});
+    queue.clear();matched.clear();memory.clear();watched.clear();target=null;
     dispose=()=>{};
   };
 }
 let received=false;
-chrome.runtime.onMessage.addListener(msg=>{
-  if(msg.type==='study-update'){received=true;configure(msg.study)}
-});
-chrome.runtime.sendMessage({type:'study-read'}).then(study=>{if(!received&&study)configure(study)});
+function onStudyUpdate(msg){
+  if(contextInvalidated)return;
+  if(msg?.type==='study-update'){received=true;configure(msg.study)}
+}
+try{
+  chrome.runtime.onMessage.addListener(onStudyUpdate);
+  document.addEventListener('visibilitychange',checkExtensionContext);
+  window.addEventListener('pageshow',checkExtensionContext);
+  window.addEventListener('focus',checkExtensionContext);
+  connectLifecycle();
+  chrome.runtime.sendMessage({type:'study-read'})
+    .then(study=>{if(!contextInvalidated&&!received&&study)configure(study)})
+    .catch(error=>{
+      if(!extensionContextAvailable()||/extension context invalidated/i.test(error?.message||''))cleanup();
+    });
+}catch(error){
+  if(!extensionContextAvailable()||/extension context invalidated/i.test(error?.message||''))cleanup();
+}
 })();

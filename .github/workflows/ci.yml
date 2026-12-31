@@ -37,13 +37,20 @@ jobs:
 import zipfile
 from pathlib import PurePosixPath
 
-path = "dist/StudyLens-4.1.0.zip"
+import json
+path = "dist/StudyLens-" + json.load(open("manifest.json"))["version"] + ".zip"
 with zipfile.ZipFile(path) as z:
     names = set(z.namelist())
     assert "manifest.json" in names
+    expected = {
+        "manifest.json", "rules.js", "content.js", "worker.js", "popup.js",
+        "popup.html", "popup.css", "filter.css", "icons/16.png",
+        "icons/32.png", "icons/48.png", "icons/128.png"
+    }
+    assert names == expected, f"Unexpected ZIP entries: {names ^ expected}"
     manifest = z.read("manifest.json")
     assert b'"manifest_version": 3' in manifest
-    assert b'"version": "4.1.0"' in manifest
+    assert b'"version": "4.1.2"' in manifest
     for name in names:
         assert ".." not in PurePosixPath(name).parts
 print("ZIP package and manifest verified")
